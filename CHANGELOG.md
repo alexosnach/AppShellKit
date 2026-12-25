@@ -5,6 +5,11 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-25
+
+### Added
+- `TabBarAction` and `RootTabView(action:)`: a button set apart in the tab bar, such as "+", that performs a `NavigationCommand` without switching tabs. Uses the `.prominent` tab role on iOS 27 and `.search` on iOS 26.
+
 ## [0.2.0] - 2026-11-18
 
 Deep links and commands never crash the app.
@@ -44,6 +49,7 @@ Deep links and commands never crash the app.
 ### Added
 - Initial release: tab bar with a navigation stack per tab, a modal layer, routers, navigation commands and deep links.
 
+[0.3.0]: https://github.com/alexosnach/AppShellKit/compare/0.2.0...0.3.0
 [0.2.0]: https://github.com/alexosnach/AppShellKit/compare/0.1.2...0.2.0
 [0.1.2]: https://github.com/alexosnach/AppShellKit/compare/0.1.1...0.1.2
 [0.1.1]: https://github.com/alexosnach/AppShellKit/compare/0.1.0...0.1.1

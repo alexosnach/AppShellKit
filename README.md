@@ -14,7 +14,7 @@ In Xcode: **File → Add Package Dependencies…**, paste `https://github.com/al
 Or in `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/alexosnach/AppShellKit.git", from: "0.2.0")
+.package(url: "https://github.com/alexosnach/AppShellKit.git", from: "0.3.0")
 ```
 
 AppShellKit is pre-1.0: the API may change between minor versions.
@@ -22,7 +22,8 @@ AppShellKit is pre-1.0: the API may change between minor versions.
 ## What you get
 
 - **Tabs with their own stacks.** Each tab gets a `NavigationStack` and a `StackRouter`. Navigation stacks are preserved across tab switches, rotation, and folding or unfolding (tested in the iPhone Duo simulator).
-- **One tab, no tab bar.** With a single tab, the bar is not shown.
+- **One tab, no tab bar.** With a single tab and no action, the bar is not shown.
+- **An action in the tab bar.** A button set apart from the tabs, such as "+", that performs a command (`TabBarAction`).
 - **A modal layer** (`sheet` / `fullScreenCover`) above the tab bar, with its own stack, presentable from anywhere.
 - **Navigation as data.** `AppRouter` and `StackRouter` hold the state, so navigation is testable without UI.
 - **Commands** for cross-feature navigation: a feature exposes a command instead of its internals.
@@ -204,6 +205,23 @@ The library writes nothing to the console or the system log. Instead it returns 
 ## Tab bar
 
 The tab bar is the system one: Liquid Glass, VoiceOver, Dynamic Type and adaptive layouts come from Apple. Only the selected item's color can be customized (`tabBarSelectedColor`); the unselected color follows the system.
+
+### An action next to the tabs
+
+```swift
+RootTabView(
+    tabs: [HomeTab(), ProfileTab()],
+    action: TabBarAction(
+        title: "New note",
+        icon: .system("plus"),
+        command: PresentModal(destination: NewNoteModal())
+    )
+)
+```
+
+It looks like a tab but isn't one: a tap performs the command, and the selected tab stays selected unless the command changes it. The system sets it apart from the tabs: on iOS 27 with the `.prominent` tab role, on iOS 26 with `.search`, the only role that is set apart there.
+
+Building with Xcode 26 works too; `.prominent` is used when the app is built with Xcode 27 or later. The tab id `AppShellKit.TabBarAction` is reserved.
 
 ## Changelog
 

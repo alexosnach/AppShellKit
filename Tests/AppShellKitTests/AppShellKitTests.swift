@@ -316,3 +316,41 @@ struct CommandSafetyTests {
         #expect(router.modal?.stack.path == NavigationPath([TestRoute.detail(5)]))
     }
 }
+
+// MARK: - Tab bar action
+
+@Suite("TabBarAction")
+struct TabBarActionTests {
+    private func action(_ command: any NavigationCommand) -> TabBarAction {
+        TabBarAction(title: "Add", icon: .system("plus"), command: command)
+    }
+
+    @Test func tapPerformsTheCommandAndKeepsTheTab() {
+        let router = AppRouter(tabIDs: ["home", "profile"])
+        router.select("profile")
+        router.tabBarItemTapped(TabBarAction.itemID, action: action(PresentModal(destination: TestModal())))
+        #expect(router.modal != nil)
+        #expect(router.selectedTab == "profile")
+    }
+
+    @Test func commandMayChangeTheTab() {
+        let router = AppRouter(tabIDs: ["home", "profile"])
+        router.tabBarItemTapped(TabBarAction.itemID, action: action(SelectTab(id: "profile")))
+        #expect(router.selectedTab == "profile")
+    }
+
+    @Test func failedCommandChangesNothing() {
+        let router = AppRouter(tabIDs: ["home", "profile"])
+        router.select("profile")
+        router.tabBarItemTapped(TabBarAction.itemID, action: action(BrokenCommand()))
+        #expect(router.selectedTab == "profile")
+        #expect(router.modal == nil)
+    }
+
+    @Test func tapOnATabSelectsIt() {
+        let router = AppRouter(tabIDs: ["home", "profile"])
+        router.tabBarItemTapped("profile", action: action(PresentModal(destination: TestModal())))
+        #expect(router.selectedTab == "profile")
+        #expect(router.modal == nil)
+    }
+}

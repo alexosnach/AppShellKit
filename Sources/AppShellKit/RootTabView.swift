@@ -12,7 +12,7 @@ import SwiftUI
 /// What the container guarantees (the same in every app):
 /// - every tab has its own `NavigationStack` and its own `StackRouter`;
 /// - a tab's stack is preserved when switching tabs;
-/// - with a single tab, no tab bar is shown — just that tab's stack;
+/// - with a single tab and no `action`, no tab bar is shown — just that tab's stack;
 /// - every screen's environment contains its tab's `StackRouter` and the shared `AppRouter`;
 /// - modals from `AppRouter.present(_:)` appear above the tab bar, with their own stack;
 /// - URL schemes and universal links are routed to `AppRouter.open(_:)`.
@@ -48,6 +48,9 @@ public struct RootTabView: View {
     /// The selected tab color. `nil` means `accentColor`.
     let tabBarSelectedColor: Color?
 
+    /// The button set apart in the tab bar. `nil` means there is none.
+    let action: TabBarAction?
+
     /// Told about every link that arrives through `onOpenURL`.
     let onDeepLink: ((URL, DeepLinkResult) -> Void)?
 
@@ -59,6 +62,7 @@ public struct RootTabView: View {
     ///   - accentColor: The app accent. Defaults to the app's accent color
     ///     (`AccentColor` in the asset catalog, if the app has one).
     ///   - tabBarSelectedColor: The selected tab color, tab bar only. Defaults to `accentColor`.
+    ///   - action: A button set apart in the tab bar, such as "+". Defaults to none.
     ///   - deepLinks: Deep link handlers, asked in order. Defaults to none.
     ///   - onDeepLink: Called with every URL scheme or universal link and what
     ///     happened to it, so the app can report unknown or invalid links (to
@@ -67,20 +71,26 @@ public struct RootTabView: View {
         tabs: [any TabDescriptor],
         accentColor: Color = .accentColor,
         tabBarSelectedColor: Color? = nil,
+        action: TabBarAction? = nil,
         deepLinks: [any DeepLinkHandler] = [],
         onDeepLink: ((URL, DeepLinkResult) -> Void)? = nil
     ) {
         precondition(!tabs.isEmpty, "RootTabView needs at least one tab")
+        precondition(
+            !tabs.contains { $0.id == TabBarAction.itemID },
+            "The tab id '\(TabBarAction.itemID)' is reserved"
+        )
         self.tabs = tabs
         self.accentColor = accentColor
         self.tabBarSelectedColor = tabBarSelectedColor
+        self.action = action
         self.onDeepLink = onDeepLink
         _router = State(initialValue: AppRouter(tabIDs: tabs.map(\.id), deepLinkHandlers: deepLinks))
     }
 
     public var body: some View {
         Group {
-            if let single = tabs.first, tabs.count == 1 {
+            if let single = tabs.first, tabs.count == 1, action == nil {
                 // A tab bar with one item switches nothing, so it is not shown.
                 stackContent(for: single)
             } else {
@@ -98,9 +108,9 @@ public struct RootTabView: View {
         .environment(router)
     }
 
-    /// The system tab bar with one stack per tab.
+    /// The system tab bar with one stack per tab, plus the action if there is one.
     private var tabBar: some View {
-        TabView(selection: Bindable(router).selectedTab) {
+        TabView(selection: tabBarSelection) {
             ForEach(tabs, id: \.id) { tab in
                 Tab(value: tab.id) {
                     stackContent(for: tab)
@@ -114,8 +124,28 @@ public struct RootTabView: View {
                 }
                 .badge(tab.badge)
             }
+            if let action {
+                Tab(value: TabBarAction.itemID, role: .setApart) {
+                    // Never selected, so never shown.
+                    Color.clear
+                } label: {
+                    Label {
+                        Text(action.title)
+                    } icon: {
+                        action.icon.systemImage
+                    }
+                }
+            }
         }
         .tint(tabBarSelectedColor ?? accentColor)
+    }
+
+    /// The router's selected tab. A tap on the action performs it instead of selecting it.
+    private var tabBarSelection: Binding<String> {
+        Binding(
+            get: { router.selectedTab },
+            set: { router.tabBarItemTapped($0, action: action) }
+        )
     }
 
     /// One tab's navigation stack. Shared by both layouts, so a single tab

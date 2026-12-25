@@ -86,6 +86,15 @@ public final class AppRouter {
         selectedTab = tabID
     }
 
+    /// Handles a tap in the tab bar: performs the action, or selects the tab.
+    func tabBarItemTapped(_ itemID: String, action: TabBarAction?) {
+        if itemID == TabBarAction.itemID {
+            if let action { perform(action.command) }
+        } else {
+            select(itemID)
+        }
+    }
+
     private func recordFailure(_ tabID: String) {
         if performFailure == nil { performFailure = UnknownTabError(tabID: tabID) }
     }
