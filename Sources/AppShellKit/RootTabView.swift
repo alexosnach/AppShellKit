@@ -114,6 +114,7 @@ public struct RootTabView: View {
             ForEach(tabs, id: \.id) { tab in
                 Tab(value: tab.id) {
                     stackContent(for: tab)
+                        .background { actionInterceptor }
                 } label: {
                     Label {
                         Text(tab.title)
@@ -138,6 +139,13 @@ public struct RootTabView: View {
             }
         }
         .tint(tabBarSelectedColor ?? accentColor)
+    }
+
+    /// On iOS 26 a tap on the action must not select its tab: see `TabBarActionInterceptor`.
+    @ViewBuilder private var actionInterceptor: some View {
+        if #unavailable(iOS 27.0), let action {
+            TabBarActionInterceptor { router.tabBarItemTapped(TabBarAction.itemID, action: action) }
+        }
     }
 
     /// The router's selected tab. A tap on the action performs it instead of selecting it.

@@ -14,7 +14,7 @@ In Xcode: **File → Add Package Dependencies…**, paste `https://github.com/al
 Or in `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/alexosnach/AppShellKit.git", from: "0.3.0")
+.package(url: "https://github.com/alexosnach/AppShellKit.git", from: "0.3.1")
 ```
 
 AppShellKit is pre-1.0: the API may change between minor versions.
