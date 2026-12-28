@@ -12,24 +12,38 @@ import SwiftUI
 /// the navigation bar. So the tap is answered where UIKit asks for permission, and the
 /// empty tab is never selected. iOS 27 doesn't have the problem and doesn't use this.
 ///
-/// Put it in the background of a tab's content. If the tab bar controller isn't found,
-/// nothing changes: the tap reaches the `TabView` selection as usual.
+/// Put it in the background of every tab's content and keep it there while there is no action:
+/// UIKit holds the delegate weakly, and SwiftUI doesn't put its own back once ours has replaced
+/// it. If ours went away with the action, nobody would tell the app which tab is selected.
+///
+/// If the tab bar controller isn't found, nothing changes: the tap reaches the `TabView`
+/// selection as usual.
 struct TabBarActionInterceptor: UIViewRepresentable {
-    let onAction: () -> Void
+    /// One for all tabs, held by whoever shows the `TabView`.
+    let delegate: TabBarActionDelegate
+
+    /// `nil` means there is no action, so the last tab is an ordinary one.
+    let onAction: (() -> Void)?
 
     func makeUIView(context: Context) -> InterceptorView {
-        InterceptorView()
+        InterceptorView(delegate: delegate)
     }
 
     func updateUIView(_ view: InterceptorView, context: Context) {
-        view.onAction = onAction
+        delegate.onAction = onAction
         view.install()
     }
 
     final class InterceptorView: UIView {
-        var onAction: () -> Void = {}
-        /// The tab bar controller holds its delegate weakly.
-        private var delegate: TabBarActionDelegate?
+        private let delegate: TabBarActionDelegate
+
+        init(delegate: TabBarActionDelegate) {
+            self.delegate = delegate
+            super.init(frame: .zero)
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
@@ -38,13 +52,7 @@ struct TabBarActionInterceptor: UIViewRepresentable {
 
         func install() {
             guard window != nil, let controller = tabBarController else { return }
-            if let installed = controller.delegate as? TabBarActionDelegate {
-                if installed === delegate { installed.onAction = onAction }
-                return
-            }
-            let delegate = TabBarActionDelegate(original: controller.delegate, onAction: onAction)
-            self.delegate = delegate
-            controller.delegate = delegate
+            delegate.install(in: controller)
         }
 
         private var tabBarController: UITabBarController? {
@@ -53,21 +61,24 @@ struct TabBarActionInterceptor: UIViewRepresentable {
     }
 }
 
-/// Refuses to select the last tab, which is the action's, and passes everything else to SwiftUI's delegate.
+/// Refuses to select the last tab while it is the action's, and passes everything else to SwiftUI's delegate.
 final class TabBarActionDelegate: NSObject, UITabBarControllerDelegate {
-    var onAction: () -> Void
+    /// `nil` while there is no action: then every tab can be selected.
+    var onAction: (() -> Void)?
 
     /// `nonisolated(unsafe)`: the Objective-C runtime calls `responds(to:)` and `forwardingTarget(for:)`,
     /// which are nonisolated, but UIKit sends delegate messages only on the main thread.
     private nonisolated(unsafe) weak var original: (any UITabBarControllerDelegate)?
 
-    init(original: (any UITabBarControllerDelegate)?, onAction: @escaping () -> Void) {
-        self.original = original
-        self.onAction = onAction
+    /// Takes the place of the controller's delegate and forwards to it. Does nothing if already there.
+    func install(in controller: UITabBarController) {
+        guard controller.delegate !== self else { return }
+        original = controller.delegate
+        controller.delegate = self
     }
 
     func tabBarController(_ controller: UITabBarController, shouldSelect viewController: UIViewController) -> Bool {
-        guard viewController !== controller.viewControllers?.last else {
+        if let onAction, viewController === controller.viewControllers?.last {
             onAction()
             return false
         }
@@ -75,7 +86,7 @@ final class TabBarActionDelegate: NSObject, UITabBarControllerDelegate {
     }
 
     func tabBarController(_ controller: UITabBarController, shouldSelectTab tab: UITab) -> Bool {
-        guard tab !== controller.tabs.last else {
+        if let onAction, tab === controller.tabs.last {
             onAction()
             return false
         }

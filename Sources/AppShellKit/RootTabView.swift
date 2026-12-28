@@ -57,6 +57,10 @@ public struct RootTabView: View {
     /// App-wide navigation. Created once for the container's lifetime.
     @State private var router: AppRouter
 
+    /// Answers taps on the action on iOS 26. Lives as long as the container: the tab bar
+    /// controller holds it weakly and must not lose it when `action` becomes `nil`.
+    @State private var actionDelegate = TabBarActionDelegate()
+
     /// - Parameters:
     ///   - tabs: Tabs in display order. Must not be empty; `id`s must be unique.
     ///   - accentColor: The app accent. Defaults to the app's accent color
@@ -142,9 +146,15 @@ public struct RootTabView: View {
     }
 
     /// On iOS 26 a tap on the action must not select its tab: see `TabBarActionInterceptor`.
+    /// There even while `action` is `nil`.
     @ViewBuilder private var actionInterceptor: some View {
-        if #unavailable(iOS 27.0), let action {
-            TabBarActionInterceptor { router.tabBarItemTapped(TabBarAction.itemID, action: action) }
+        if #unavailable(iOS 27.0) {
+            TabBarActionInterceptor(
+                delegate: actionDelegate,
+                onAction: action.map { action in
+                    { router.tabBarItemTapped(TabBarAction.itemID, action: action) }
+                }
+            )
         }
     }
 

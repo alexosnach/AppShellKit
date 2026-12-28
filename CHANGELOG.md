@@ -5,6 +5,11 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.2] - 2026-12-28
+
+### Fixed
+- iOS 26: when `action` changed from a value to `nil`, `AppRouter.selectedTab` stopped following the tab bar, so an action shown only in some tabs never came back. The action may now come and go at any time. iOS 27 was not affected.
+
 ## [0.3.1] - 2026-12-27
 
 ### Fixed
@@ -54,6 +59,7 @@ Deep links and commands never crash the app.
 ### Added
 - Initial release: tab bar with a navigation stack per tab, a modal layer, routers, navigation commands and deep links.
 
+[0.3.2]: https://github.com/alexosnach/AppShellKit/compare/0.3.1...0.3.2
 [0.3.1]: https://github.com/alexosnach/AppShellKit/compare/0.3.0...0.3.1
 [0.3.0]: https://github.com/alexosnach/AppShellKit/compare/0.2.0...0.3.0
 [0.2.0]: https://github.com/alexosnach/AppShellKit/compare/0.1.2...0.2.0
